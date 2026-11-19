@@ -30,7 +30,7 @@ def cari_kolom(df, log, kunci, kata):
 
 
 st.title("Profil Cluster")
-st.caption("Karakteristik UMKM pada tiap cluster, dihitung dari data bersih asli (Bab 4.6)")
+st.caption("Karakteristik UMKM pada tiap cluster, dihitung dari data bersih asli (Bab 4.6.1)")
 
 perlu = ["fe_s", "fe_rep", "tabel_perbandingan"]
 if any(k not in st.session_state for k in perlu):
@@ -95,10 +95,3 @@ for col in rep["fe_cat_cols"] + kolom_extra:
     out = ct.map(lambda v: fmt(v) + "%")
     out.index.name = "Cluster"
     st.dataframe(out, width="stretch")
-
-kol_ekspor = cari_kolom(df, log, "tujuan_ekspor", "tujuan_ekspor")
-if kol_ekspor:
-    with st.expander("Tujuan ekspor (10 kategori terbanyak)"):
-        top = prof[kol_ekspor].value_counts().head(10).index
-        ct = pd.crosstab(prof["Cluster"], prof[kol_ekspor], normalize="index")[top] * 100
-        st.dataframe(ct.map(lambda v: fmt(v) + "%"), width="stretch")

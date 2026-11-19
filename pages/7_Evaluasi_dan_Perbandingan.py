@@ -16,7 +16,7 @@ def koma(x, d=4):
 
 
 st.title("Evaluasi dan Perbandingan Akhir")
-st.caption("B1 (tanpa seleksi fitur) dan S1 sampai S3 (dengan Fuzzy Entropy), Bab 4.5")
+st.caption("B1 (tanpa seleksi fitur) dan S1 sampai S3 (dengan Fuzzy Entropy), Bab 4.5.1 dan 4.5.3")
 
 perlu = ["base", "fe_s", "fe_rep", "hasil_fe", "k_fe"]
 if any(k not in st.session_state for k in perlu):

@@ -13,7 +13,7 @@ def koma(x, d=4):
 
 
 st.title("Hungarian Alignment, Bobot, dan Konsensus S1 sampai S3")
-st.caption("Bab 4.5: Quality, Diversity (Pairwise NMI), dan weighted voting")
+st.caption("Bab 4.4.7 sampai 4.4.9: Quality, Diversity (Pairwise NMI), dan weighted voting")
 
 if "fe_labels" not in st.session_state:
     st.warning("Buka halaman Base Clustering FE dulu supaya hasilnya tersedia di sini, "

@@ -50,7 +50,7 @@ def tampil_model(nama, ev, labels_k, n_data, kunci):
 
 
 st.title("Base Clustering Setelah Fuzzy Entropy")
-st.caption("Tiga base clustering pada fitur terpilih, evaluasi pada satu representasi bersama (Bab 4.5)")
+st.caption("Tiga base clustering pada fitur terpilih, evaluasi pada satu representasi bersama (Bab 4.4.6)")
 
 h = siapkan(ambil_data_mentah())
 k_acuan = int(st.session_state.get("k_baseline", 2))

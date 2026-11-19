@@ -25,7 +25,7 @@ def koma(x, d=4):
 
 
 st.title("Fuzzy Entropy dan Seleksi Fitur")
-st.caption("Fuzzy C-Means 1D, Fuzzy Entropy, Informativeness, dan threshold median (Bab 4.5)")
+st.caption("Fuzzy C-Means 1D, Fuzzy Entropy, Informativeness, dan threshold median (Bab 4.4.5)")
 
 h = siapkan(ambil_data_mentah())
 
