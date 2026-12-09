@@ -2,29 +2,16 @@ import matplotlib.pyplot as plt
 import pandas as pd
 import streamlit as st
 
-from utils.base_fe import jalankan_base_fe, siapkan_fe
-from utils.cleaning import bersihkan_data
-from utils.fuzzy_entropy import seleksi_fitur_fe
+from utils.base_fe import siapkan_fe
 from utils.loader import ambil_data_mentah, angka
-from utils.preprocessing import siapkan_data_clustering
+from utils.pipeline import base_fe, hitung_fe, pastikan_semua, siapkan
+from utils.ui import setup_page
 
-st.set_page_config(page_title="Base Clustering FE", layout="wide")
-
-
-@st.cache_data(show_spinner="Menyiapkan data clustering...")
-def siapkan(df_raw):
-    df, log = bersihkan_data(df_raw)
-    return siapkan_data_clustering(df, log)
-
-
-@st.cache_data(show_spinner="Menghitung Fuzzy Entropy...")
-def hitung_fe(X_raw, k):
-    return seleksi_fitur_fe(X_raw, k)
-
-
-@st.cache_data(show_spinner="Menjalankan tiga base clustering pada K = 2 sampai 10 (sekitar 25 detik)...")
-def base_fe(X_fe_raw, X_fe_encoded, X_eval_fe, fe_num_cols, fe_cat_cols):
-    return jalankan_base_fe(X_fe_raw, X_fe_encoded, X_eval_fe, fe_num_cols, fe_cat_cols)
+setup_page(
+    "Base Clustering FE",
+    "Tiga base clustering pada fitur terpilih, dievaluasi pada satu representasi bersama",
+    bab="Bab 4.4.6",
+)
 
 
 def koma(x, d=4):
@@ -32,28 +19,29 @@ def koma(x, d=4):
 
 
 def tampil_model(nama, ev, labels_k, n_data, kunci):
-    st.subheader(nama)
-    st.dataframe(pd.DataFrame({
-        "K": ev["K"],
-        "SC": [koma(v) for v in ev["Silhouette"]],
-        "DBI": [koma(v) for v in ev["DBI"]],
-        "CHI": [koma(v, 2) for v in ev["CHI"]],
-    }), hide_index=True, width="stretch")
-    k_pilih = st.selectbox("Lihat ukuran cluster untuk K", list(labels_k.keys()),
-                           index=0, key=f"kfe_{kunci}")
-    ukuran = pd.Series(labels_k[k_pilih]).value_counts().sort_index()
-    st.dataframe(pd.DataFrame({
-        "Cluster": ukuran.index,
-        "Jumlah UMKM": [angka(v) for v in ukuran.values],
-        "Persentase": [f"{koma(v / n_data * 100, 1)}%" for v in ukuran.values],
-    }), hide_index=True, width="stretch")
+    kiri, kanan = st.columns([3, 2], gap="large")
+    with kiri:
+        st.caption(f"Metrik evaluasi {nama} untuk setiap K")
+        st.dataframe(pd.DataFrame({
+            "K": ev["K"],
+            "SC": [koma(v) for v in ev["Silhouette"]],
+            "DBI": [koma(v) for v in ev["DBI"]],
+            "CHI": [koma(v, 2) for v in ev["CHI"]],
+        }), hide_index=True, width="stretch")
+    with kanan:
+        k_pilih = st.selectbox("Lihat ukuran cluster untuk K", list(labels_k.keys()),
+                               index=0, key=f"kfe_{kunci}")
+        ukuran = pd.Series(labels_k[k_pilih]).value_counts().sort_index()
+        st.dataframe(pd.DataFrame({
+            "Cluster": ukuran.index,
+            "Jumlah UMKM": [angka(v) for v in ukuran.values],
+            "Persentase": [f"{koma(v / n_data * 100, 1)}%" for v in ukuran.values],
+        }), hide_index=True, width="stretch")
 
 
-st.title("Base Clustering Setelah Fuzzy Entropy")
-st.caption("Tiga base clustering pada fitur terpilih, evaluasi pada satu representasi bersama (Bab 4.4.6)")
-
+pastikan_semua()
 h = siapkan(ambil_data_mentah())
-k_acuan = int(st.session_state.get("k_baseline", 2))
+k_acuan = int(st.session_state["k_baseline"])
 hasil_fe = hitung_fe(h["X_raw"], k_acuan)
 st.session_state["hasil_fe"] = hasil_fe
 
@@ -75,9 +63,14 @@ evals, labels_k, mean_q, k_fe = (hasil["evals"], hasil["labels_k"],
                                  hasil["mean_q"], hasil["k_fe"])
 n = rep["X_eval_fe"].shape[0]
 
-tampil_model("K-Means (FE)", evals["K-Means"], labels_k["K-Means"], n, "kmeans")
-tampil_model("Gower K-Medoids (FE)", evals["Gower K-Medoids"], labels_k["Gower K-Medoids"], n, "gower")
-tampil_model("K-Prototypes (FE)", evals["K-Prototypes"], labels_k["K-Prototypes"], n, "kproto")
+st.header("Hasil tiap model setelah Fuzzy Entropy")
+tab_km, tab_gw, tab_kp = st.tabs(["K-Means (FE)", "Gower K-Medoids (FE)", "K-Prototypes (FE)"])
+with tab_km:
+    tampil_model("K-Means (FE)", evals["K-Means"], labels_k["K-Means"], n, "kmeans")
+with tab_gw:
+    tampil_model("Gower K-Medoids (FE)", evals["Gower K-Medoids"], labels_k["Gower K-Medoids"], n, "gower")
+with tab_kp:
+    tampil_model("K-Prototypes (FE)", evals["K-Prototypes"], labels_k["K-Prototypes"], n, "kproto")
 
 st.header("Pemilihan ulang K setelah Fuzzy Entropy")
 urut = mean_q.sort_index()
@@ -91,7 +84,7 @@ st.dataframe(pd.DataFrame({
 fig, ax = plt.subplots(figsize=(9, 4))
 for nama, ev in evals.items():
     ax.plot(ev["K"], ev["Silhouette"], marker="o", label=nama)
-ax.axvline(k_fe, linestyle="--", label=f"K terpilih = {k_fe}")
+ax.axvline(k_fe, linestyle="--", color="#5B6675", label=f"K terpilih = {k_fe}")
 ax.set_xlabel("K")
 ax.set_ylabel("Silhouette")
 ax.set_title("Silhouette vs K setelah Fuzzy Entropy")

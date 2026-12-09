@@ -3,17 +3,19 @@ import streamlit as st
 
 from utils.cleaning import bersihkan_data
 from utils.loader import ambil_data_mentah, angka
+from utils.ui import setup_page
 
-st.set_page_config(page_title="Data Preparation", layout="wide")
+setup_page(
+    "Data Preparation",
+    "Pembersihan, validasi, dan imputasi data",
+    bab="Bab 4.3.1 – 4.3.3",
+)
 
 
 @st.cache_data(show_spinner="Menjalankan data cleaning...")
 def jalankan_cleaning(df_raw):
     return bersihkan_data(df_raw)
 
-
-st.title("Data Preparation")
-st.caption("Pembersihan, validasi, dan imputasi data (Bab 4.3.1 sampai 4.3.3)")
 
 df_raw = ambil_data_mentah()
 df, log = jalankan_cleaning(df_raw)

@@ -1,39 +1,26 @@
+import matplotlib.pyplot as plt
 import pandas as pd
 import streamlit as st
 
-from utils.cleaning import bersihkan_data
-from utils.fuzzy_entropy import seleksi_fitur_fe
 from utils.loader import ambil_data_mentah, angka
-from utils.preprocessing import siapkan_data_clustering
+from utils.pipeline import hitung_fe, pastikan_semua, siapkan
+from utils.ui import setup_page
+from utils.visual import fig_informativeness
 
-st.set_page_config(page_title="Fuzzy Entropy", layout="wide")
-
-
-@st.cache_data(show_spinner="Menyiapkan data clustering...")
-def siapkan(df_raw):
-    df, log = bersihkan_data(df_raw)
-    return siapkan_data_clustering(df, log)
-
-
-@st.cache_data(show_spinner="Menghitung Fuzzy Entropy...")
-def hitung_fe(X_raw, k):
-    return seleksi_fitur_fe(X_raw, k)
+setup_page(
+    "Fuzzy Entropy",
+    "Fuzzy C-Means 1D, Fuzzy Entropy, Informativeness, dan threshold median",
+    bab="Bab 4.4.5",
+)
 
 
 def koma(x, d=4):
     return f"{x:.{d}f}".replace(".", ",")
 
 
-st.title("Fuzzy Entropy dan Seleksi Fitur")
-st.caption("Fuzzy C-Means 1D, Fuzzy Entropy, Informativeness, dan threshold median (Bab 4.4.5)")
-
+pastikan_semua()
 h = siapkan(ambil_data_mentah())
-
-k_acuan = st.session_state.get("k_baseline")
-if k_acuan is None:
-    k_acuan = 2
-    st.warning("K baseline belum dihitung. Buka halaman Baseline dulu. "
-               "Sementara ini dipakai K = 2.")
+k_acuan = st.session_state["k_baseline"]
 
 hasil = hitung_fe(h["X_raw"], int(k_acuan))
 st.session_state["hasil_fe"] = hasil
@@ -62,6 +49,13 @@ tampil = pd.DataFrame({
     "Terpilih": ["Ya" if s else "Tidak" for s in t["Selected?"]],
 })
 st.dataframe(tampil, hide_index=True, width="stretch")
+
+st.subheader("Informativeness per fitur non-biner")
+fig = fig_informativeness(hasil["tabel"])
+if fig is not None:
+    st.pyplot(fig)
+    plt.close(fig)
+    st.caption("Batang biru adalah fitur yang lolos seleksi, batang abu-abu adalah fitur yang dibuang.")
 
 k1, k2 = st.columns(2)
 with k1:

@@ -1,28 +1,24 @@
+import matplotlib.pyplot as plt
 import pandas as pd
 import streamlit as st
 
-from utils.evaluasi import kategori_silhouette, matriks_gower, tabel_perbandingan
+from utils.evaluasi import tabel_perbandingan
+from utils.pipeline import gower_d, pastikan_semua
+from utils.ui import setup_page
+from utils.visual import fig_perbandingan, ke_excel
 
-st.set_page_config(page_title="Evaluasi dan Perbandingan", layout="wide")
-
-
-@st.cache_data(show_spinner="Menghitung jarak Gower...")
-def gower_d(X):
-    return matriks_gower(X)
+setup_page(
+    "Evaluasi dan Perbandingan",
+    "Perbandingan B1 (tanpa seleksi fitur) dengan S1 sampai S3 (dengan Fuzzy Entropy)",
+    bab="Bab 4.5.1 dan 4.5.3",
+)
 
 
 def koma(x, d=4):
     return f"{x:.{d}f}".replace(".", ",")
 
 
-st.title("Evaluasi dan Perbandingan Akhir")
-st.caption("B1 (tanpa seleksi fitur) dan S1 sampai S3 (dengan Fuzzy Entropy), Bab 4.5.1 dan 4.5.3")
-
-perlu = ["base", "fe_s", "fe_rep", "hasil_fe", "k_fe"]
-if any(k not in st.session_state for k in perlu):
-    st.warning("Buka dulu halaman Baseline, Base Clustering FE, dan Bobot dan Konsensus "
-               "secara berurutan, lalu kembali ke halaman ini.")
-    st.stop()
+pastikan_semua()
 
 base = st.session_state["base"]
 fe_s = st.session_state["fe_s"]
@@ -48,7 +44,7 @@ tab = tabel_perbandingan(
 st.session_state["tabel_perbandingan"] = tab
 
 st.header("Perbandingan akhir B1, S1, S2, S3")
-st.dataframe(pd.DataFrame({
+tabel_tampil = pd.DataFrame({
     "Skenario": tab["Skenario"],
     "Fitur": tab["Jumlah Fitur"],
     "K": tab["K"],
@@ -57,18 +53,33 @@ st.dataframe(pd.DataFrame({
     "CHI": tab["CHI"].map(lambda v: koma(v, 2)),
     "Cluster terkecil": tab["Cluster Min"],
     "Cluster terbesar": tab["Cluster Max"],
-}), hide_index=True, width="stretch")
-st.caption("Baris B dievaluasi pada 13 fitur (X_encoded), baris S pada fitur terpilih (X_eval_fe). "
-           "Selisih antar kelompok adalah indikasi efek seleksi fitur, bukan uji yang setara penuh.")
+})
+kiri, kanan = st.columns([5, 4], gap="large")
+with kiri:
+    st.dataframe(tabel_tampil, hide_index=True, width="stretch")
+    st.caption("Baris B dievaluasi pada 13 fitur (X_encoded), baris S pada fitur terpilih (X_eval_fe). "
+               "Selisih antar kelompok adalah indikasi efek seleksi fitur, bukan uji yang setara penuh.")
+with kanan:
+    st.subheader("Silhouette berbasis jarak Gower (pelengkap)")
+    st.dataframe(pd.DataFrame({
+        "Skenario": tab["Skenario"],
+        "SC Euclidean": tab["SC"].map(koma),
+        "SC Gower": tab["SC (Gower)"].map(koma),
+        "Kategori (Kaufman & Rousseeuw)": tab["Kategori SC Gower"],
+    }), hide_index=True, width="stretch")
+    st.caption("Dua ukuran Silhouette ini dilaporkan berdampingan dan tidak boleh dicampur.")
 
-st.subheader("Silhouette berbasis jarak Gower (pelengkap)")
-st.dataframe(pd.DataFrame({
-    "Skenario": tab["Skenario"],
-    "SC Euclidean": tab["SC"].map(koma),
-    "SC Gower": tab["SC (Gower)"].map(koma),
-    "Kategori (Kaufman & Rousseeuw)": tab["Kategori SC Gower"],
-}), hide_index=True, width="stretch")
-st.caption("Dua ukuran Silhouette ini dilaporkan berdampingan dan tidak boleh dicampur.")
+st.subheader("Perbandingan visual")
+fig = fig_perbandingan(tab)
+st.pyplot(fig)
+plt.close(fig)
+
+st.download_button(
+    "Unduh tabel perbandingan (Excel)",
+    data=ke_excel({"Perbandingan": tabel_tampil}),
+    file_name="perbandingan_skenario.xlsx",
+    mime="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+)
 
 # Catatan interpretasi
 st.subheader("Catatan interpretasi")
@@ -80,5 +91,7 @@ if len(kecil):
     st.warning("Cluster sangat kecil (kurang dari 1% atau kurang dari 30 UMKM): "
                + ", ".join(kecil["Skenario"]))
 else:
+    s23 = tab[tab["Skenario"].str.startswith(("S2", "S3"))]
+    persen = (s23["Cluster Min"] / len(s2)).min() * 100
     st.info("Tidak ada cluster di bawah 1% data atau di bawah 30 UMKM. "
-            "Cluster terkecil S2 dan S3 adalah 8,7% data.")
+            f"Cluster terkecil S2 dan S3 adalah {koma(persen, 1)}% data.")

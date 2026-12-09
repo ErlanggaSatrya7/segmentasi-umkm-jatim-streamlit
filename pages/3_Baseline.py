@@ -2,39 +2,18 @@ import matplotlib.pyplot as plt
 import pandas as pd
 import streamlit as st
 
-from utils.cleaning import bersihkan_data
-from utils.clustering import evaluate_labels, jalankan_kmeans_baseline
+from utils.clustering import evaluate_labels
 from utils.ensemble import bentuk_b1
-from utils.gower_km import jalankan_gower_baseline
-from utils.grafik import AMBER, MINT, terapkan_tema_gelap
-from utils.kproto import jalankan_kproto_baseline
 from utils.loader import ambil_data_mentah, angka
-from utils.preprocessing import siapkan_data_clustering
+from utils.pipeline import gower_baseline, kmeans_baseline, kproto_baseline, siapkan
 from utils.quality import pilih_k
+from utils.ui import GOLD, NAVY, setup_page
 
-st.set_page_config(page_title="Baseline Unweighted", layout="wide")
-terapkan_tema_gelap()
-
-
-@st.cache_data(show_spinner="Menyiapkan data clustering...")
-def siapkan(df_raw):
-    df, log = bersihkan_data(df_raw)
-    return siapkan_data_clustering(df, log)
-
-
-@st.cache_data(show_spinner="Menjalankan K-Means pada K = 2 sampai 10...")
-def kmeans_baseline(X):
-    return jalankan_kmeans_baseline(X)
-
-
-@st.cache_data(show_spinner="Menjalankan Gower K-Medoids pada K = 2 sampai 10...")
-def gower_baseline(X_raw, X_encoded):
-    return jalankan_gower_baseline(X_raw, X_encoded)
-
-
-@st.cache_data(show_spinner="Menjalankan K-Prototypes pada K = 2 sampai 10 (sekitar 20 detik)...")
-def kproto_baseline(X_raw, X_encoded, num_cols, cat_cols):
-    return jalankan_kproto_baseline(X_raw, X_encoded, num_cols, cat_cols)
+setup_page(
+    "Baseline",
+    "13 fitur tanpa seleksi fitur dan tanpa pembobotan, dilanjutkan Ensemble B1",
+    bab="Bab 4.4.1 dan 4.5",
+)
 
 
 def koma(x, d=4):
@@ -42,42 +21,42 @@ def koma(x, d=4):
 
 
 def tampil_model(nama, ev, labels_k, n_data, kunci):
-    st.subheader(nama)
-    tabel = pd.DataFrame({
-        "K": ev["K"],
-        "SC": [koma(v) for v in ev["Silhouette"]],
-        "DBI": [koma(v) for v in ev["DBI"]],
-        "CHI": [koma(v, 2) for v in ev["CHI"]],
-    })
-    st.dataframe(tabel, hide_index=True, width="stretch")
-    k_pilih = st.selectbox("Lihat ukuran cluster untuk K",
-                           list(labels_k.keys()), index=0, key=f"k_{kunci}")
-    ukuran = pd.Series(labels_k[k_pilih]).value_counts().sort_index()
-    st.dataframe(
-        pd.DataFrame({
+    kiri, kanan = st.columns([3, 2], gap="large")
+    with kiri:
+        st.caption(f"Metrik evaluasi {nama} untuk setiap K")
+        st.dataframe(pd.DataFrame({
+            "K": ev["K"],
+            "SC": [koma(v) for v in ev["Silhouette"]],
+            "DBI": [koma(v) for v in ev["DBI"]],
+            "CHI": [koma(v, 2) for v in ev["CHI"]],
+        }), hide_index=True, width="stretch")
+    with kanan:
+        k_pilih = st.selectbox("Lihat ukuran cluster untuk K", list(labels_k.keys()),
+                               index=0, key=f"k_{kunci}")
+        ukuran = pd.Series(labels_k[k_pilih]).value_counts().sort_index()
+        st.dataframe(pd.DataFrame({
             "Cluster": ukuran.index,
             "Jumlah UMKM": [angka(v) for v in ukuran.values],
             "Persentase": [f"{koma(v / n_data * 100, 1)}%" for v in ukuran.values],
-        }),
-        hide_index=True, width="stretch",
-    )
+        }), hide_index=True, width="stretch")
 
-
-st.title("Baseline Unweighted")
-st.caption("13 fitur tanpa seleksi fitur dan tanpa pembobotan (Bab 4.4.1)")
 
 h = siapkan(ambil_data_mentah())
 X = h["X_encoded"]
 st.write(f"Data: {angka(X.shape[0])} UMKM, {X.shape[1]} kolom setelah encoding.")
 
 ev_km, lab_km = kmeans_baseline(X)
-tampil_model("K-Means", ev_km, lab_km, len(X), "kmeans")
-
 ev_gw, lab_gw = gower_baseline(h["X_raw"], X)
-tampil_model("Gower K-Medoids", ev_gw, lab_gw, len(X), "gower")
-
 ev_kp, lab_kp = kproto_baseline(h["X_raw"], X, h["num_cols"], h["cat_cols"])
-tampil_model("K-Prototypes", ev_kp, lab_kp, len(X), "kproto")
+
+st.header("Hasil tiap model pada K = 2 sampai 10")
+tab_km, tab_gw, tab_kp = st.tabs(["K-Means", "Gower K-Medoids", "K-Prototypes"])
+with tab_km:
+    tampil_model("K-Means", ev_km, lab_km, len(X), "kmeans")
+with tab_gw:
+    tampil_model("Gower K-Medoids", ev_gw, lab_gw, len(X), "gower")
+with tab_kp:
+    tampil_model("K-Prototypes", ev_kp, lab_kp, len(X), "kproto")
 
 # Pemilihan K
 st.subheader("Pemilihan K (Mean Quality)")
@@ -105,8 +84,8 @@ st.dataframe(
 
 fig, ax = plt.subplots(figsize=(9, 4))
 
-ax.plot(urut.index, urut.values, marker="o", color=MINT)
-ax.axvline(k_baseline, linestyle="--", color=AMBER)
+ax.plot(urut.index, urut.values, marker="o", color=NAVY)
+ax.axvline(k_baseline, linestyle="--", color=GOLD)
 ax.set_xlabel("K")
 ax.set_ylabel("Mean Normalized Quality")
 ax.set_title("Skor Mean Quality untuk Pemilihan K Baseline")

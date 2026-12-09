@@ -4,8 +4,13 @@ import streamlit as st
 from utils.cleaning import bersihkan_data
 from utils.loader import ambil_data_mentah, angka
 from utils.preprocessing import hitung_hopkins, siapkan_data_clustering
+from utils.ui import setup_page
 
-st.set_page_config(page_title="Transformasi dan Hopkins", layout="wide")
+setup_page(
+    "Transformasi dan Hopkins",
+    "Transformasi log1p, standarisasi z-score, dan uji clustering tendency",
+    bab="Bab 4.3.5 – 4.3.7",
+)
 
 
 @st.cache_data(show_spinner="Menyiapkan data clustering...")
@@ -19,9 +24,6 @@ def proses(df_raw):
 def koma(x, d=4):
     return f"{x:.{d}f}".replace(".", ",")
 
-
-st.title("Transformasi, Standarisasi, dan Hopkins")
-st.caption("Bab 4.3.5 sampai 4.3.7")
 
 df, log, h = proses(ambil_data_mentah())
 st.session_state["df_bersih"] = df

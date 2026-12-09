@@ -2,23 +2,23 @@ import pandas as pd
 import streamlit as st
 
 from utils.loader import angka
+from utils.pipeline import pastikan_semua
 from utils.skenario import (diagnostik_voting, hitung_bobot, sejajarkan_fe,
                             tabel_diversity, tabel_quality, weighted_vote)
+from utils.ui import setup_page
 
-st.set_page_config(page_title="Bobot dan Konsensus", layout="wide")
+setup_page(
+    "Bobot dan Konsensus",
+    "Hungarian alignment, bobot Quality dan Diversity, serta konsensus S1 sampai S3",
+    bab="Bab 4.4.7 – 4.4.9",
+)
 
 
 def koma(x, d=4):
     return f"{x:.{d}f}".replace(".", ",")
 
 
-st.title("Hungarian Alignment, Bobot, dan Konsensus S1 sampai S3")
-st.caption("Bab 4.4.7 sampai 4.4.9: Quality, Diversity (Pairwise NMI), dan weighted voting")
-
-if "fe_labels" not in st.session_state:
-    st.warning("Buka halaman Base Clustering FE dulu supaya hasilnya tersedia di sini, "
-               "lalu kembali ke halaman ini.")
-    st.stop()
+pastikan_semua()
 
 labels = st.session_state["fe_labels"]
 evals = st.session_state["fe_eval"]
